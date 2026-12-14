@@ -7,6 +7,7 @@ export class AudioSend {
   private source?: AudioNode;
   private destination?: AudioNode;
   private enabled = true;
+  private levelDb = 0;
 
   constructor(
     context: AudioContext,
@@ -15,7 +16,7 @@ export class AudioSend {
   ) {
     this.context = context;
     this.gainNode = context.createGain();
-    this.gainNode.gain.value = 1;
+    this.applyLevel();
   }
 
   connect(
@@ -32,21 +33,17 @@ export class AudioSend {
   }
 
   setLevelDb(db: number): void {
-    this.gainNode.gain.setTargetAtTime(
-      this.enabled ? dbToLinear(db) : 0,
-      this.context.currentTime,
-      0.01,
-    );
+    if (!Number.isFinite(db)) {
+      throw new RangeError("Send level must be finite.");
+    }
+
+    this.levelDb = db;
+    this.applyLevel();
   }
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-
-    this.gainNode.gain.setTargetAtTime(
-      enabled ? this.gainNode.gain.value || 1 : 0,
-      this.context.currentTime,
-      0.01,
-    );
+    this.applyLevel();
   }
 
   disconnect(): void {
@@ -66,4 +63,16 @@ export class AudioSend {
     this.disconnect();
     this.gainNode.disconnect();
   }
-      }
+
+  private applyLevel(): void {
+    const target = this.enabled
+      ? dbToLinear(this.levelDb)
+      : 0;
+
+    this.gainNode.gain.setTargetAtTime(
+      target,
+      this.context.currentTime,
+      0.01,
+    );
+  }
+}
