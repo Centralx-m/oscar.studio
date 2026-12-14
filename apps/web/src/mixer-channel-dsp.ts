@@ -30,6 +30,7 @@ export class MixerChannelDSP implements ChannelDSPPort {
   private mute: GainNode;
 
   private insertNodes: AudioNode[] = [];
+  private insertEdges: Array<[AudioNode, AudioNode]> = [];
   private sends = new Map<string, SendNodes>();
   private disposed = false;
 
@@ -47,14 +48,15 @@ export class MixerChannelDSP implements ChannelDSPPort {
 
     this.input.connect(this.trim);
     this.trim.connect(this.fader);
-    this.fader.connect(this.panner);
-    this.panner.connect(this.mute);
-    this.mute.connect(this.output);
 
     this.setInputTrimDb(config.inputTrimDb ?? 0);
     this.setFaderDb(config.faderDb ?? 0);
     this.setPan(config.pan ?? 0);
     this.setMuted(config.muted ?? false);
+
+    this.rebuildInsertChain();
+    this.panner.connect(this.mute);
+    this.mute.connect(this.output);
   }
 
   setInputTrimDb(value: number): void {
@@ -96,32 +98,29 @@ export class MixerChannelDSP implements ChannelDSPPort {
   connectInsert(node: AudioNode): void {
     this.assertActive();
 
-    const previous = this.insertNodes.at(-1) ?? this.fader;
-    const next = this.insertNodes.length
-      ? this.insertNodes[this.insertNodes.length - 1]
-      : this.fader;
-
-    previous.disconnect();
-    previous.connect(node);
-
-    if (this.insertNodes.length) {
-      this.insertNodes[this.insertNodes.length - 1].connect(node);
+    if (this.insertNodes.includes(node)) {
+      throw new Error("Insert node is already connected");
     }
 
-    node.connect(this.panner);
     this.insertNodes.push(node);
+    this.rebuildInsertChain();
   }
 
   clearInserts(): void {
     this.assertActive();
 
+    for (const [source, destination] of this.insertEdges) {
+      source.disconnect(destination);
+    }
+
+    this.insertEdges = [];
+
     for (const node of this.insertNodes) {
       node.disconnect();
     }
 
-    this.fader.disconnect();
-    this.fader.connect(this.panner);
     this.insertNodes = [];
+    this.rebuildInsertChain();
   }
 
   addSend(config: SendDSPConfig): void {
@@ -136,6 +135,7 @@ export class MixerChannelDSP implements ChannelDSPPort {
       : this.panner;
 
     const gain = this.context.createGain();
+
     gain.gain.value = config.enabled
       ? dbToLinear(clampDb(config.levelDb))
       : 0;
@@ -157,6 +157,8 @@ export class MixerChannelDSP implements ChannelDSPPort {
     levelDb: number,
     enabled: boolean,
   ): void {
+    this.assertActive();
+
     const send = this.sends.get(sendId);
     if (!send) throw new Error(`Unknown send: ${sendId}`);
 
@@ -176,17 +178,28 @@ export class MixerChannelDSP implements ChannelDSPPort {
 
     send.source.disconnect(send.gain);
     send.gain.disconnect(send.destination);
+
     this.sends.delete(sendId);
   }
 
   dispose(): void {
     if (this.disposed) return;
 
-    for (const id of this.sends.keys()) {
+    for (const id of [...this.sends.keys()]) {
       this.removeSend(id);
     }
 
-    this.clearInserts();
+    for (const [source, destination] of this.insertEdges) {
+      source.disconnect(destination);
+    }
+
+    this.insertEdges = [];
+
+    for (const node of this.insertNodes) {
+      node.disconnect();
+    }
+
+    this.insertNodes = [];
 
     this.input.disconnect();
     this.trim.disconnect();
@@ -196,6 +209,28 @@ export class MixerChannelDSP implements ChannelDSPPort {
     this.output.disconnect();
 
     this.disposed = true;
+  }
+
+  private rebuildInsertChain(): void {
+    for (const [source, destination] of this.insertEdges) {
+      source.disconnect(destination);
+    }
+
+    this.insertEdges = [];
+
+    const chain = [
+      this.fader,
+      ...this.insertNodes,
+      this.panner,
+    ];
+
+    for (let index = 0; index < chain.length - 1; index++) {
+      const source = chain[index];
+      const destination = chain[index + 1];
+
+      source.connect(destination);
+      this.insertEdges.push([source, destination]);
+    }
   }
 
   private assertActive(): void {
