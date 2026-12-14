@@ -1,41 +1,34 @@
-import { MeterController } from "./meter-controller";
-import { MixerController } from "./mixer-controller";
+export interface MixerMeterReading {
+  id: string;
+  peakDb: number;
+  rmsDb: number;
+  clipping: boolean;
+}
+
+export type MeterSubscription = (
+  listener: (reading: MixerMeterReading) => void,
+) => () => void;
+
+export type MixerMeterUpdate = (
+  reading: MixerMeterReading,
+) => void;
 
 export class MixerMeterSync {
   private unsubscribe?: () => void;
 
   constructor(
-    private readonly meters: MeterController,
-    private readonly mixer: MixerController,
+    private readonly subscribeToMeters: MeterSubscription,
+    private readonly updateMixer: MixerMeterUpdate,
   ) {}
 
   start(): void {
     this.stop();
 
-    this.unsubscribe = this.meters.subscribe((snapshot) => {
-      const peak = snapshot.stereo
-        ? Math.max(
-            snapshot.stereo.left.peakDbfs,
-            snapshot.stereo.right.peakDbfs,
-          )
-        : snapshot.mono?.peakDbfs ?? -Infinity;
-
-      const rms = snapshot.stereo
-        ? Math.max(
-            snapshot.stereo.left.rmsDbfs,
-            snapshot.stereo.right.rmsDbfs,
-          )
-        : snapshot.mono?.rmsDbfs ?? -Infinity;
-
-      this.mixer.updateMeter(
-        snapshot.id,
-        {
-          peakDb: peak,
-          rmsDb: rms,
-          clipping: snapshot.clipping,
-        },
-      );
-    });
+    this.unsubscribe = this.subscribeToMeters(
+      (reading) => {
+        this.updateMixer(reading);
+      },
+    );
   }
 
   stop(): void {
@@ -46,4 +39,4 @@ export class MixerMeterSync {
   dispose(): void {
     this.stop();
   }
-        }
+}
