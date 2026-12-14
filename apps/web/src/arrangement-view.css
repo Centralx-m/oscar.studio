@@ -1,0 +1,421 @@
+/* apps/web/src/arrangement-view.css */
+
+.ovs-arrangement {
+  --ovs-bg: #101319;
+  --ovs-panel: #191f29;
+  --ovs-panel-light: #222b38;
+  --ovs-border: #303b4a;
+  --ovs-text: #e7edf5;
+  --ovs-muted: #8996a8;
+  --ovs-accent: #39a8ff;
+  --ovs-grid: rgba(155, 174, 198, 0.12);
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+  overflow: hidden;
+  color: var(--ovs-text);
+  background: var(--ovs-bg);
+  font-family: Inter, Arial, sans-serif;
+  font-size: 12px;
+}
+
+.ovs-arrangement-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 12px;
+  min-height: 48px;
+  background: var(--ovs-panel);
+  border-bottom: 1px solid var(--ovs-border);
+}
+
+.ovs-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 10px;
+  border-right: 1px solid var(--ovs-border);
+}
+
+.ovs-toolbar-group:last-child {
+  border-right: 0;
+}
+
+.ovs-arrangement button,
+.ovs-arrangement select,
+.ovs-arrangement input {
+  color: var(--ovs-text);
+  background: var(--ovs-panel-light);
+  border: 1px solid var(--ovs-border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.ovs-arrangement button {
+  padding: 6px 9px;
+  cursor: pointer;
+}
+
+.ovs-arrangement button:hover {
+  border-color: var(--ovs-accent);
+}
+
+.ovs-arrangement button.active {
+  color: white;
+  background: #14558a;
+  border-color: var(--ovs-accent);
+}
+
+.ovs-toolbar-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ovs-muted);
+}
+
+.ovs-toolbar-group select,
+.ovs-toolbar-group input {
+  padding: 5px;
+}
+
+.ovs-toolbar-group input[type="number"] {
+  width: 65px;
+}
+
+.ovs-toolbar-zoom span {
+  min-width: 42px;
+  text-align: center;
+  color: var(--ovs-muted);
+}
+
+.ovs-toolbar-actions {
+  margin-left: auto;
+}
+
+.ovs-arrangement-workspace {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ovs-arrangement-corner {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 220px;
+  height: 38px;
+  padding: 4px 12px;
+  color: var(--ovs-muted);
+  background: var(--ovs-panel);
+  border-right: 1px solid var(--ovs-border);
+  border-bottom: 1px solid var(--ovs-border);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ovs-arrangement-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.ovs-arrangement-content {
+  position: relative;
+  min-width: 100%;
+}
+
+.ovs-ruler-row {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  height: 38px;
+  background: var(--ovs-panel);
+  border-bottom: 1px solid var(--ovs-border);
+}
+
+.ovs-timeline-ruler {
+  position: relative;
+  height: 38px;
+  overflow: hidden;
+}
+
+.ovs-ruler-bar {
+  position: absolute;
+  top: 0;
+  height: 38px;
+  border-left: 1px solid #536174;
+  cursor: pointer;
+}
+
+.ovs-ruler-bar span {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  color: #d8e4f2;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ovs-ruler-beat {
+  position: absolute;
+  top: 24px;
+  height: 14px;
+  border-left: 1px solid rgba(155, 174, 198, 0.24);
+}
+
+.ovs-arrangement-tracks {
+  position: relative;
+}
+
+.ovs-arrangement-track-row {
+  display: flex;
+  position: relative;
+  min-width: max-content;
+  border-bottom: 1px solid var(--ovs-border);
+}
+
+.ovs-track-header-dock {
+  flex-shrink: 0;
+  background: var(--ovs-panel);
+}
+
+.ovs-track-header {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 220px;
+  padding: 6px 8px;
+  background: var(--ovs-panel);
+  border-left: 4px solid #667085;
+  border-right: 1px solid var(--ovs-border);
+}
+
+.ovs-track-title-row,
+.ovs-track-buttons,
+.ovs-track-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ovs-track-title-row strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ovs-collapse-button {
+  width: 24px;
+  padding: 2px !important;
+}
+
+.ovs-track-buttons button {
+  min-width: 25px;
+  padding: 3px 6px;
+  font-weight: 800;
+}
+
+.ovs-track-buttons button.mute.active {
+  color: #fff;
+  background: #b7791f;
+}
+
+.ovs-track-buttons button.solo.active {
+  color: #fff;
+  background: #23865c;
+}
+
+.ovs-track-buttons button.arm.active {
+  color: #fff;
+  background: #bd3948;
+}
+
+.ovs-track-controls {
+  justify-content: space-between;
+}
+
+.ovs-track-controls label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ovs-muted);
+  font-size: 9px;
+}
+
+.ovs-track-controls input {
+  width: 65px;
+  accent-color: var(--ovs-accent);
+}
+
+.ovs-track-lane {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  background-color: #141a23;
+  background-image:
+    linear-gradient(to right, var(--ovs-grid) 1px, transparent 1px);
+  background-size: 120px 100%;
+}
+
+.ovs-lane-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to bottom,
+      transparent calc(100% - 1px),
+      rgba(255, 255, 255, 0.035) 100%
+    );
+}
+
+.ovs-clip {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-width: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+  background: linear-gradient(135deg, #236b9f, #174a75);
+  color: white;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.ovs-clip.is-midi {
+  background: linear-gradient(135deg, #267f65, #165944);
+}
+
+.ovs-clip.is-audio {
+  background: linear-gradient(135deg, #286b9e, #17476d);
+}
+
+.ovs-clip.is-selected {
+  outline: 2px solid #f5d76e;
+  outline-offset: 1px;
+}
+
+.ovs-clip.is-muted {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.ovs-clip-name {
+  padding: 0 9px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ovs-clip-handle {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  background: rgba(255, 255, 255, 0.18);
+  cursor: ew-resize;
+}
+
+.ovs-clip-handle.left {
+  left: 0;
+}
+
+.ovs-clip-handle.right {
+  right: 0;
+}
+
+.ovs-clip-muted {
+  position: absolute;
+  right: 12px;
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.ovs-playhead {
+  position: absolute;
+  z-index: 7;
+  top: 0;
+  width: 14px;
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.ovs-playhead-head {
+  position: absolute;
+  top: 0;
+  left: -5px;
+  width: 12px;
+  height: 12px;
+  background: #ff4c59;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.ovs-playhead-line {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 2px;
+  height: calc(100% - 10px);
+  background: #ff4c59;
+  box-shadow: 0 0 5px rgba(255, 76, 89, 0.5);
+}
+
+.ovs-arrangement-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 7px 12px;
+  color: var(--ovs-muted);
+  background: var(--ovs-panel);
+  border-top: 1px solid var(--ovs-border);
+  font-size: 10px;
+}
+
+@media (max-width: 700px) {
+  .ovs-arrangement-toolbar {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .ovs-toolbar-group {
+    padding-right: 5px;
+  }
+
+  .ovs-toolbar-actions {
+    margin-left: 0;
+  }
+
+  .ovs-track-header {
+    width: 180px;
+  }
+
+  .ovs-arrangement-corner {
+    width: 180px;
+  }
+
+  .ovs-track-controls input {
+    width: 45px;
+  }
+}
