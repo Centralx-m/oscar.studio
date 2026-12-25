@@ -3,7 +3,6 @@
 import type {
   MusicalPosition,
   TimelineRange,
-  TimeSignatureChange,
 } from "./arrangement-types";
 
 import { TempoMap } from "./tempo-map";
