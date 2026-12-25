@@ -6,8 +6,8 @@ describe("TimelineMath time-signature handling", () => {
   it("converts positions using the default 4/4 signature", () => {
     const math = new TimelineMath(new TempoMap(960));
 
-    expect(math.positionToTick({ bar: 2, beat: 3, tick: 120 })).toBe(4_920);
-    expect(math.tickToPosition(4_920)).toEqual({
+    expect(math.positionToTick({ bar: 2, beat: 3, tick: 120 })).toBe(5_880);
+    expect(math.tickToPosition(5_880)).toEqual({
       bar: 2,
       beat: 3,
       tick: 120,
