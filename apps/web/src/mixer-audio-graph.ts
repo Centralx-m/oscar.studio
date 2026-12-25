@@ -23,9 +23,7 @@ export class MixerAudioGraph {
   }
 
   addChannel(id: string): AudioChannelStrip {
-    if (this.channels.has(id)) {
-      throw new Error(`Channel already exists: ${id}`);
-    }
+    this.assertAvailableId(id, "channel");
 
     const channel = new AudioChannelStrip(this.context, id);
     this.channels.set(id, channel);
@@ -33,9 +31,7 @@ export class MixerAudioGraph {
   }
 
   addBus(id: string): AudioBus {
-    if (this.buses.has(id)) {
-      throw new Error(`Bus already exists: ${id}`);
-    }
+    this.assertAvailableId(id, "bus");
 
     const bus = new AudioBus(this.context, id);
     this.buses.set(id, bus);
@@ -43,9 +39,7 @@ export class MixerAudioGraph {
   }
 
   addReturn(id: string): AudioReturn {
-    if (this.returns.has(id)) {
-      throw new Error(`Return already exists: ${id}`);
-    }
+    this.assertAvailableId(id, "return");
 
     const audioReturn = new AudioReturn(this.context, id);
     this.returns.set(id, audioReturn);
@@ -69,8 +63,14 @@ export class MixerAudioGraph {
     source: AudioNode,
     destination: AudioNode,
   ): void {
+    if (!connectionId.trim()) {
+      throw new Error("Connection ID is required.");
+    }
     if (this.edges.has(connectionId)) {
       throw new Error(`Connection already exists: ${connectionId}`);
+    }
+    if (source.context !== this.context || destination.context !== this.context) {
+      throw new Error("Mixer connections must use nodes from this AudioContext.");
     }
 
     source.connect(destination);
@@ -193,6 +193,20 @@ export class MixerAudioGraph {
     this.master.dispose();
   }
 
+  private assertAvailableId(id: string, kind: string): void {
+    if (!id.trim()) {
+      throw new Error(`${kind} ID is required.`);
+    }
+
+    if (
+      this.channels.has(id) ||
+      this.buses.has(id) ||
+      this.returns.has(id)
+    ) {
+      throw new Error(`Mixer ID "${id}" is already in use.`);
+    }
+  }
+
   private requireChannel(id: string): AudioChannelStrip {
     const item = this.channels.get(id);
     if (!item) throw new Error(`Unknown channel: ${id}`);
@@ -214,8 +228,9 @@ export class MixerAudioGraph {
   private removeEdgesFor(prefix: string): void {
     for (const id of this.edges.keys()) {
       if (
-        id.startsWith(prefix) ||
-        id.includes(`:${prefix}`)
+        id.startsWith(`${prefix}:`) ||
+        id.includes(`:${prefix}:`) ||
+        id.endsWith(`:${prefix}`)
       ) {
         this.disconnect(id);
       }

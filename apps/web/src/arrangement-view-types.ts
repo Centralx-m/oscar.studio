@@ -83,6 +83,6 @@ export const DEFAULT_ARRANGEMENT_VIEWPORT: ArrangementViewport = {
   scrollY: 0,
   pixelsPerTick: 0.08,
   trackHeight: 104,
-  ticksPerBeat:  PPQ_PLACEHOLDER,
+  ticksPerBeat: 960,
   beatsPerBar: 4,
 };
