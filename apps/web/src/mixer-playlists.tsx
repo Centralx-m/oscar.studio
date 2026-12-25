@@ -37,20 +37,8 @@ type Props = {
 };
 
 const STORAGE_KEY = "ovs:mixer-playlists:v1";
-const starterTracks: PlaylistTrack[] = [
-  { id: "sweet-vibes", title: "Sweet Vibes", artist: "TAAGC Music", durationSeconds: 192 },
-  { id: "afro-beat-master", title: "Afro Beat Master", artist: "DJ Centralx", durationSeconds: 245 },
-  { id: "naija-groove", title: "Naija Groove", artist: "Afro Kings", durationSeconds: 225 },
-  { id: "dream-big", title: "Dream Big", artist: "TAAGC Sounds", durationSeconds: 260 },
-  { id: "african-power", title: "African Power", artist: "Global Beats", durationSeconds: 238 },
-  { id: "feel-good", title: "Feel Good", artist: "TAAGC Music", durationSeconds: 212 },
-];
-
-const starterPlaylists: MixerPlaylist[] = [
-  { id: "afrobeats-mix", name: "Afrobeats Mix", tracks: starterTracks, updatedAt: new Date().toISOString() },
-  { id: "gospel-vibes", name: "Gospel Vibes", tracks: [], updatedAt: new Date().toISOString() },
-  { id: "hip-hop-session", name: "Hip-Hop Session", tracks: [], updatedAt: new Date().toISOString() },
-];
+const starterTracks: PlaylistTrack[] = [];
+const starterPlaylists: MixerPlaylist[] = [];
 
 function makeId() {
   return `playlist-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -67,14 +55,30 @@ function totalDuration(tracks: PlaylistTrack[]) {
 }
 
 function readPlaylists(key: string): MixerPlaylist[] {
-  if (typeof window === "undefined") return starterPlaylists;
+  if (typeof window === "undefined") return [];
   try {
     const value = window.localStorage.getItem(key);
-    if (!value) return starterPlaylists;
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : starterPlaylists;
+    if (!value) return [];
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is MixerPlaylist =>
+      Boolean(item) &&
+      typeof item.id === "string" &&
+      typeof item.name === "string" &&
+      Array.isArray(item.tracks) &&
+      typeof item.updatedAt === "string" &&
+      item.tracks.every((track: unknown) =>
+        Boolean(track) &&
+        typeof track === "object" &&
+        typeof (track as PlaylistTrack).id === "string" &&
+        typeof (track as PlaylistTrack).title === "string" &&
+        typeof (track as PlaylistTrack).artist === "string" &&
+        Number.isFinite((track as PlaylistTrack).durationSeconds) &&
+        (track as PlaylistTrack).durationSeconds >= 0
+      )
+    );
   } catch {
-    return starterPlaylists;
+    return [];
   }
 }
 
@@ -186,7 +190,13 @@ export function MixerPlaylistsPage({
       setNotice("Add tracks before starting playlist playback");
       return;
     }
-    const queue = shuffle ? [...selected.tracks].sort(() => Math.random() - 0.5) : selected.tracks;
+    const queue = [...selected.tracks];
+    if (shuffle) {
+      for (let index = queue.length - 1; index > 0; index--) {
+        const target = Math.floor(Math.random() * (index + 1));
+        [queue[index], queue[target]] = [queue[target], queue[index]];
+      }
+    }
     setPlayingTrackId(queue[0].id);
     onPlayAll?.(queue);
     setNotice(shuffle ? "Shuffled playlist started" : "Playlist playback started");
@@ -251,7 +261,7 @@ export function MixerPlaylistsPage({
                     <td className="ovs-playlists__row-actions">
                       <button type="button" aria-label={`Move ${track.title} up`} onClick={() => moveTrack(index, -1)} disabled={index === 0}>↑</button>
                       <button type="button" aria-label={`Move ${track.title} down`} onClick={() => moveTrack(index, 1)} disabled={index === (selected?.tracks.length ?? 0) - 1}>↓</button>
-                      <button type="button" aria-label={`Play ${track.title}`} onClick={() => playTrack(track)}>▶</button>
+                      <button type="button" aria-label={`Play ${track.title}`} onClick={() => playTrack(track)} disabled={!onPlayTrack} title={onPlayTrack ? "Play track" : "Playback engine is not connected"}>▶</button>
                       <button type="button" aria-label={`Remove ${track.title}`} onClick={() => removeTrack(track.id)}>×</button>
                     </td>
                   </tr>
@@ -268,9 +278,9 @@ export function MixerPlaylistsPage({
           </div>
           <div className="ovs-playlists__transport">
             <button type="button" aria-label="Previous track" onClick={() => { if (!selected?.tracks.length) return; const index = selected.tracks.findIndex((track) => track.id === playingTrackId); playTrack(selected.tracks[Math.max(0, index - 1)]); }}>|◀</button>
-            <button type="button" className="is-play" onClick={playAll}>▶ Play all</button>
-            <button type="button" onClick={() => { onPause?.(); setNotice("Playback paused"); }}>Ⅱ Pause</button>
-            <button type="button" onClick={() => { onStop?.(); setPlayingTrackId(null); setNotice("Playback stopped"); }}>■ Stop</button>
+            <button type="button" className="is-play" onClick={playAll} disabled={!onPlayAll || !selected?.tracks.length} title={onPlayAll ? "Play playlist" : "Playback engine is not connected"}>▶ Play all</button>
+            <button type="button" onClick={() => { onPause?.(); setNotice(onPause ? "Playback paused" : "Pause is not connected to the audio engine"); }} disabled={!onPause}>Ⅱ Pause</button>
+            <button type="button" onClick={() => { onStop?.(); setPlayingTrackId(null); setNotice(onStop ? "Playback stopped" : "Stop is not connected to the audio engine"); }} disabled={!onStop}>■ Stop</button>
             <button type="button" aria-label="Next track" onClick={() => { if (!selected?.tracks.length) return; const index = selected.tracks.findIndex((track) => track.id === playingTrackId); playTrack(selected.tracks[Math.min(selected.tracks.length - 1, index + 1)]); }}>▶|</button>
           </div>
         </section>
@@ -294,8 +304,8 @@ export function MixerPlaylistsPage({
         </div>
         <div className="ovs-playlists__export">
           <span className="ovs-playlists__eyebrow">EXPORT PLAYLIST</span>
-          <div><button type="button" onClick={() => selected && onExport?.("wav", selected)}>WAV</button><button type="button" onClick={() => selected && onExport?.("mp3", selected)}>MP3</button><button type="button" onClick={() => selected && onExport?.("mixdown", selected)}>Mixdown</button></div>
-          <button type="button" className="is-share" onClick={() => selected && onShare?.(selected)}>↗ Share playlist</button>
+          <div><button type="button" onClick={() => selected && onExport?.("wav", selected)} disabled={!selected || !onExport}>WAV</button><button type="button" onClick={() => selected && onExport?.("mp3", selected)} disabled={!selected || !onExport}>MP3</button><button type="button" onClick={() => selected && onExport?.("mixdown", selected)} disabled={!selected || !onExport}>Mixdown</button></div>
+          <button type="button" className="is-share" onClick={() => selected && onShare?.(selected)} disabled={!selected || !onShare}>↗ Share playlist</button>
         </div>
       </section>
       <footer className="ovs-playlists__status"><span>● {notice}</span><span>{selected?.tracks.length ?? 0} tracks</span><span>{formatTime(duration)} total</span><b>OSCAR VIBE STUDIO — by TAAGC</b></footer>
