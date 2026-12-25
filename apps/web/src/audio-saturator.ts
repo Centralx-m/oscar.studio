@@ -6,6 +6,7 @@ export class AudioSaturator implements AudioEffect {
   readonly shaper: WaveShaperNode;
   readonly preGain: GainNode;
   readonly postGain: GainNode;
+  readonly dryGain: GainNode;
   enabled = true;
   private drive = 4;
   private mix = 0.25;
@@ -16,7 +17,10 @@ export class AudioSaturator implements AudioEffect {
     this.preGain = context.createGain();
     this.shaper = context.createWaveShaper();
     this.postGain = context.createGain();
+    this.dryGain = context.createGain();
     this.shaper.oversample = "4x";
+    this.input.connect(this.dryGain);
+    this.dryGain.connect(this.output);
     this.input.connect(this.preGain);
     this.preGain.connect(this.shaper);
     this.shaper.connect(this.postGain);
@@ -49,7 +53,7 @@ export class AudioSaturator implements AudioEffect {
 
   dispose(): void {
     this.input.disconnect(); this.preGain.disconnect(); this.shaper.disconnect();
-    this.postGain.disconnect(); this.output.disconnect();
+    this.postGain.disconnect(); this.dryGain.disconnect(); this.output.disconnect();
   }
 
   private applyCurve(): void {
@@ -62,11 +66,10 @@ export class AudioSaturator implements AudioEffect {
     }
     this.shaper.curve = curve;
     this.preGain.gain.setTargetAtTime(amount, this.context.currentTime, 0.01);
-    this.updateMix();
   }
 
   private updateMix(): void {
-    // This processor is a wet insert; mix controls output compensation.
-    this.postGain.gain.setTargetAtTime(1 - this.mix * 0.18, this.context.currentTime, 0.01);
+    this.dryGain.gain.setTargetAtTime(1 - this.mix, this.context.currentTime, 0.01);
+    this.postGain.gain.setTargetAtTime(this.mix, this.context.currentTime, 0.01);
   }
 }
