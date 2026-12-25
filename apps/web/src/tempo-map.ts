@@ -194,7 +194,9 @@ export class TempoMap {
       throw new Error("A time signature at tick zero is required");
     }
 
-    for (const item of sorted) {
+    for (let index = 0; index < sorted.length; index++) {
+      const item = sorted[index];
+
       if (
         !Number.isFinite(item.tick) ||
         item.tick < 0 ||
@@ -203,6 +205,22 @@ export class TempoMap {
         ![1, 2, 4, 8, 16, 32].includes(item.denominator)
       ) {
         throw new Error("Invalid time signature");
+      }
+
+      if (index > 0) {
+        const previous = sorted[index - 1];
+        const previousBarTicks =
+          previous.numerator *
+          this.ppq *
+          (4 / previous.denominator);
+
+        if (item.tick === previous.tick) {
+          throw new Error("Duplicate time-signature position");
+        }
+
+        if ((item.tick - previous.tick) % previousBarTicks !== 0) {
+          throw new Error("Time-signature changes must occur at a bar boundary");
+        }
       }
     }
 
