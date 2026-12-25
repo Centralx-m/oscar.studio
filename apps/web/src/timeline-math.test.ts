@@ -49,6 +49,15 @@ describe("TimelineMath time-signature handling", () => {
     expect(math.barsToTicks(2.5)).toBe(9_120);
   });
 
+
+  it("rejects a time-signature change inside a bar", () => {
+    const tempoMap = new TempoMap(960);
+
+    expect(() => tempoMap.setTimeSignature(1_920, 3, 4)).toThrow(
+      "Time-signature changes must occur at a bar boundary",
+    );
+  });
+
   it("rejects beats and sub-beat ticks outside the active signature", () => {
     const tempoMap = new TempoMap(960);
     tempoMap.setTimeSignature(7_680, 3, 4);
